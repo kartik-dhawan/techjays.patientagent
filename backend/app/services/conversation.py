@@ -1,7 +1,7 @@
 from app.services import form_state as store
 from app.services.llm import get_agent_response
 
-
+# The first message the AI says when a patient starts a new session
 GREETING = (
     "Hello! Welcome to our clinic. I'll be helping you with your registration today. "
     "Are you filling this form out for yourself, or on behalf of someone else?"
@@ -9,7 +9,9 @@ GREETING = (
 
 
 async def start_new_session() -> dict:
-    """Create a session and return the initial greeting."""
+    """Creates a brand new registration session.
+    Sets up an empty form, saves the welcome greeting as the first message,
+    and returns the session ID + greeting to display in the chat."""
     session = store.create_session()
     store.add_message(session.session_id, "agent", GREETING)
     return {
@@ -19,7 +21,13 @@ async def start_new_session() -> dict:
 
 
 async def process_user_message(session_id: str, text: str) -> dict:
-    """Process user speech text, extract entities, update form, return agent reply."""
+    """The main conversation handler. When the patient says something, this function:
+    1. Saves their message to the chat history
+    2. Sends everything to the AI (conversation + current form data)
+    3. The AI replies and extracts any info (like name, phone, etc.)
+    4. Updates the form with the extracted info
+    5. Pushes those updates to the frontend in real time
+    6. Returns the AI's reply so it can be shown in the chat"""
     session = store.get_session(session_id)
     if not session:
         return {"message": "Session not found.", "updates": []}
@@ -42,7 +50,7 @@ async def process_user_message(session_id: str, text: str) -> dict:
     extracted = llm_result["extracted_fields"]
     new_phase = llm_result["phase"]
 
-    # Update form state and publish changes
+    # Update form state and push each changed field to the frontend via WebSocket
     updates = []
     if extracted:
         store.update_form_fields(session_id, extracted)
@@ -50,7 +58,7 @@ async def process_user_message(session_id: str, text: str) -> dict:
             await store.publish_update(session_id, field_name, str(value))
             updates.append({"field": field_name, "value": str(value)})
 
-    # Update phase
+    # Move to the next conversation phase (e.g. from "personal_info" to "contact_info")
     store.set_phase(session_id, new_phase)
 
     # Record agent response

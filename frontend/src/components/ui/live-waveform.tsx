@@ -24,6 +24,8 @@ export type LiveWaveformProps = HTMLAttributes<HTMLDivElement> & {
   onStreamEnd?: () => void
 }
 
+// Draws an animated audio waveform on a canvas. Shows live mic input when recording,
+// a pulsing wave when processing, and fades out when idle. Used in the conversation bar.
 export function LiveWaveform({
   active = false,
   processing = false,

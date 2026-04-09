@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   description: "Voice-first hospital onboarding assistant",
 };
 
+// The root layout wraps the entire app — sets up fonts, metadata, and the Apollo GraphQL provider
 export default function RootLayout({
   children,
 }: Readonly<{

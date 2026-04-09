@@ -21,6 +21,8 @@ export interface ConversationBarProps {
   isSpeaking: boolean
 }
 
+// The bottom bar of the chat — handles mic button, recording, sending audio, and showing status.
+// This is the main voice input interface that ties together recording, transcription, and the agent.
 export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarProps>(
   (
     {
@@ -40,7 +42,8 @@ export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarP
     const chunksRef = React.useRef<Blob[]>([])
     const streamRef = React.useRef<MediaStream | null>(null)
 
-    // Transcribe + send
+    // Takes the recorded audio blob, sends it to the backend for transcription (speech-to-text),
+    // then sends the transcribed text to the AI agent, and speaks the AI's reply out loud.
     const transcribeAndSend = React.useCallback(
       async (blob: Blob) => {
         if (blob.size < 1000) {
@@ -84,7 +87,8 @@ export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarP
       [onSendText, onSpeakResponse]
     )
 
-    // Start recording
+    // Starts recording from the microphone. Cancels any ongoing speech first,
+    // then opens a mic stream and begins collecting audio chunks.
     const startRecording = React.useCallback(async () => {
       onCancelSpeech()
       chunksRef.current = []
@@ -119,9 +123,8 @@ export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarP
       }
     }, [onCancelSpeech, transcribeAndSend])
 
-    // --- Automatic interruption detection ---
-    // When the bot is speaking and the session is active, listen for the user's voice.
-    // If detected, cancel TTS and auto-start recording.
+    // Detects when the user starts talking while the AI is speaking.
+    // Automatically stops the AI's speech and begins recording the user's voice.
     const handleInterrupt = React.useCallback(() => {
       if (agentState === "ready" && isSpeaking) {
         console.log("[VAD] Speech detected — interrupting agent")
@@ -135,7 +138,8 @@ export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarP
       onSpeechDetected: handleInterrupt,
     })
 
-    // Single mic click: start session (if needed) then immediately record
+    // When the mic button is clicked: if no session exists, creates one and plays the greeting.
+    // If already connected, just starts recording.
     const handleMicClick = React.useCallback(async () => {
       if (agentState === "disconnected") {
         setAgentState("connecting")
@@ -151,14 +155,15 @@ export const ConversationBar = React.forwardRef<HTMLDivElement, ConversationBarP
       }
     }, [agentState, onStartSession, onSpeakResponse, startRecording])
 
-    // Send click: stop recording → onstop → transcribe → send
+    // When the send button is clicked during recording: stops the recorder,
+    // which triggers onstop -> transcribeAndSend (the audio gets processed).
     const handleSendClick = React.useCallback(() => {
       if (mediaRecorderRef.current?.state === "recording") {
         mediaRecorderRef.current.stop()
       }
     }, [])
 
-    // Cleanup
+    // When the component is removed, stop any active mic streams to avoid leaking resources
     React.useEffect(() => {
       return () => {
         if (streamRef.current) {

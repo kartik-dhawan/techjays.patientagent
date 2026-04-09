@@ -25,6 +25,8 @@ RESET = "\033[0m"
 
 
 def gql(query: str, variables: dict = None) -> dict:
+    """Sends a GraphQL query to the backend and returns the response data.
+    If there's an error, prints it in red and stops the script."""
     payload = {"query": query}
     if variables:
         payload["variables"] = variables
@@ -38,20 +40,25 @@ def gql(query: str, variables: dict = None) -> dict:
 
 
 def print_agent(msg: str):
+    """Prints an agent message in blue with a bold "Agent:" label."""
     print(f"\n  {BLUE}{BOLD}Agent:{RESET} {BLUE}{msg}{RESET}")
 
 
 def print_user(msg: str):
+    """Prints a user message in green with a bold "You:" label."""
     print(f"\n  {GREEN}{BOLD}You:{RESET} {GREEN}{msg}{RESET}")
 
 
 def print_updates(updates: list):
+    """Prints the form fields that were extracted from the conversation (shown in yellow)."""
     if updates:
         for u in updates:
             print(f"    {YELLOW}  -> {u['field']}: {u['value']}{RESET}")
 
 
 def print_form(session_id: str):
+    """Fetches and displays the current form state from the backend.
+    Only shows fields that have been filled in, skipping empty ones."""
     data = gql("""
         query GetForm($sid: String!) {
             formState(sessionId: $sid) {
@@ -77,6 +84,8 @@ def print_form(session_id: str):
 
 
 def send(session_id: str, text: str, pause: float = 1.0):
+    """Simulates a patient saying something — prints the message, waits a bit (to feel natural),
+    then sends it to the backend and prints the AI's response + any form field updates."""
     print_user(text)
     time.sleep(pause)  # simulate natural pacing
 
@@ -126,6 +135,8 @@ SCENARIO_PROXY = [
 
 
 def run_scenario(name: str, messages: list):
+    """Runs a complete test conversation from start to finish.
+    Creates a new session, sends each message in order, and shows the final form."""
     print(f"\n{'='*60}")
     print(f"{BOLD}  SCENARIO: {name}{RESET}")
     print(f"{'='*60}")
@@ -151,6 +162,8 @@ def run_scenario(name: str, messages: list):
 
 
 def main():
+    """The main test runner. Checks if the backend is alive, lets you pick a scenario
+    (self-registration, proxy registration, or both), and runs it."""
     print(f"\n{BOLD}Patient Onboarding Agent — E2E Test{RESET}")
     print(f"Targeting: {API}\n")
 

@@ -6,8 +6,12 @@ from app.schema.types import SessionResponse, AgentResponse, FormUpdateType, Pat
 
 @strawberry.type
 class Mutation:
+    """GraphQL mutations — these are actions that change data (like creating a session or sending a message)."""
+
     @strawberry.mutation
     async def start_session(self) -> SessionResponse:
+        """Creates a brand new registration session and returns a welcome greeting.
+        Called when the patient first opens the app or clicks the mic button."""
         result = await start_new_session()
         return SessionResponse(
             session_id=result["session_id"],
@@ -16,6 +20,10 @@ class Mutation:
 
     @strawberry.mutation
     async def send_message(self, session_id: str, text: str) -> AgentResponse:
+        """Takes what the patient said (as text), sends it to the AI, and returns:
+        - The AI's reply message
+        - Any form fields that were extracted from the patient's words
+        - The current conversation phase (e.g. "personal_info", "insurance")"""
         result = await process_user_message(session_id, text)
         updates = [
             FormUpdateType(field=u["field"], value=u["value"])
@@ -31,7 +39,8 @@ class Mutation:
     async def update_field(
         self, session_id: str, field: str, value: str
     ) -> PatientFormType | None:
-        """Manual field correction from the UI."""
+        """Lets the patient manually edit a form field from the UI (e.g. fix a typo).
+        Updates the backend's stored form data to stay in sync."""
         form = store.update_form_fields(session_id, {field: value})
         if not form:
             return None

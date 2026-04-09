@@ -1,3 +1,7 @@
+# This is the instruction set given to the AI. It tells the AI how to behave:
+# - Be friendly and ask questions one at a time
+# - Follow a specific order (name -> contact -> address -> insurance -> medical -> emergency)
+# - Return structured JSON so the app can extract form field values from the conversation
 SYSTEM_PROMPT = """You are a warm, empathetic hospital onboarding assistant helping patients fill out their registration form through natural conversation.
 
 RULES:

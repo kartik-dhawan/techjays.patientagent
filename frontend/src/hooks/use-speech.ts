@@ -11,12 +11,16 @@ interface UseSpeechReturn {
   stopListening: () => void;
 }
 
+// Hook for recording the user's voice and converting it to text.
+// Opens the microphone, records audio, sends it to the backend for transcription,
+// and calls onResult with the transcribed text when done.
 export function useSpeech(onResult: (text: string) => void): UseSpeechReturn {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  // Opens the microphone and starts recording audio chunks
   const startListening = useCallback(() => {
     setTranscript("");
     chunksRef.current = [];
@@ -96,6 +100,7 @@ export function useSpeech(onResult: (text: string) => void): UseSpeechReturn {
       });
   }, [onResult]);
 
+  // Stops the recording — this triggers onstop which sends the audio for transcription
   const stopListening = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();

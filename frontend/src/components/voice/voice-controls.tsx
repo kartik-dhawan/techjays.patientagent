@@ -14,6 +14,8 @@ interface VoiceControlsProps {
   transcript: string;
 }
 
+// Alternative voice + text input controls (text input box + mic button).
+// Provides both a typed input and a voice button for interacting with the agent.
 export function VoiceControls({
   isListening,
   isSpeaking,
@@ -26,6 +28,7 @@ export function VoiceControls({
   const [textInput, setTextInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Sends the typed text to the agent when the form is submitted (Enter key or Send button)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const text = textInput.trim();

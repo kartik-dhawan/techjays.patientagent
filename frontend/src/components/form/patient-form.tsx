@@ -14,6 +14,8 @@ interface PatientFormProps {
   onFieldEdit: (field: string, value: string) => void;
 }
 
+// A single form input field with a label. When the user manually types and leaves the field,
+// it syncs the new value back to the backend so the AI knows about the change.
 function Field({
   label,
   name,
@@ -48,6 +50,7 @@ function Field({
   );
 }
 
+// Human-friendly labels for each registration phase, shown as a badge on the form
 const PHASE_LABELS: Record<string, string> = {
   greeting: "Getting Started",
   proxy_info: "Proxy Details",
@@ -60,6 +63,7 @@ const PHASE_LABELS: Record<string, string> = {
   summary: "Review",
 };
 
+// A group of form fields with a title (e.g. "Personal Information", "Address")
 function Section({
   title,
   children,
@@ -79,6 +83,8 @@ function Section({
   );
 }
 
+// The full patient registration form. Watches is_proxy and has_insurance to show/hide
+// conditional sections (proxy details only if filling for someone else, insurance fields only if insured).
 export function PatientForm({ register, watch, getValues, phase, onFieldEdit }: PatientFormProps) {
   const isProxy = watch("is_proxy");
   const hasInsurance = watch("has_insurance");

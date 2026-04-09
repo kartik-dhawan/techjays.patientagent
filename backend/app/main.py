@@ -7,8 +7,10 @@ import httpx
 from app.config import FRONTEND_URL, GROQ_API_KEY
 from app.schema import schema
 
+# Create the main backend app
 app = FastAPI(title="Patient Onboarding Agent")
 
+# Allow the frontend to talk to the backend (different ports = different origins)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL, "http://localhost:3000"],
@@ -17,17 +19,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Set up GraphQL endpoint with WebSocket support for real-time updates
 graphql_router = GraphQLRouter(
     schema,
     subscription_protocols=[GRAPHQL_TRANSPORT_WS_PROTOCOL, GRAPHQL_WS_PROTOCOL],
 )
 
+# Mount GraphQL at /graphql so the frontend can send queries/mutations there
 app.include_router(graphql_router, prefix="/graphql")
 
 
 @app.post("/transcribe")
 async def transcribe(file: UploadFile = File(...)):
-    """Transcribe audio using Groq Whisper. Works with any browser's MediaRecorder output."""
+    """Takes an audio file from the user's microphone, sends it to Groq's Whisper AI,
+    and returns the spoken words as text. This is how voice input gets converted to text."""
     audio_bytes = await file.read()
 
     async with httpx.AsyncClient(timeout=30) as http:
@@ -45,4 +50,5 @@ async def transcribe(file: UploadFile = File(...)):
 
 @app.get("/health")
 def health():
+    """Simple check to see if the backend server is running. Returns "ok" if everything is fine."""
     return {"status": "ok"}

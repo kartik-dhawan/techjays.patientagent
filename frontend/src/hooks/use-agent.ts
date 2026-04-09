@@ -6,7 +6,8 @@ import { START_SESSION, SEND_MESSAGE, UPDATE_FIELD, ON_FORM_UPDATE } from "@/lib
 import { UseFormSetValue } from "react-hook-form";
 import { PatientFormData } from "@/lib/schema";
 
-// Map backend snake_case field names to form field names
+// Maps backend field names to frontend form field names.
+// Both happen to be the same here, but this mapping layer allows them to diverge if needed.
 const FIELD_MAP: Record<string, keyof PatientFormData> = {
   first_name: "first_name",
   last_name: "last_name",
@@ -41,6 +42,8 @@ interface Message {
   content: string;
 }
 
+// Takes a form field update from the backend and applies it to the frontend form.
+// Converts "true"/"false" strings to actual booleans for checkbox fields.
 function applyUpdate(
   update: { field: string; value: string },
   setValue: UseFormSetValue<PatientFormData>
@@ -56,6 +59,9 @@ function applyUpdate(
   setValue(formField, val as never, { shouldValidate: true });
 }
 
+// The main hook that connects the frontend to the backend agent.
+// Manages the session lifecycle, sends/receives messages, and auto-fills form fields
+// when the AI extracts data from the conversation. Also subscribes to real-time updates via WebSocket.
 export function useAgent(setValue: UseFormSetValue<PatientFormData>) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
@@ -67,7 +73,8 @@ export function useAgent(setValue: UseFormSetValue<PatientFormData>) {
   const [sendMessageMutation] = useMutation(SEND_MESSAGE);
   const [updateFieldMutation] = useMutation(UPDATE_FIELD);
 
-  // Subscribe to real-time form updates
+  // Listen for real-time form updates via WebSocket — when the AI extracts a field,
+  // this instantly updates the form on screen without waiting for the full response
   useSubscription(ON_FORM_UPDATE, {
     variables: { sessionId: sessionId || "" },
     skip: !sessionId,
@@ -79,6 +86,8 @@ export function useAgent(setValue: UseFormSetValue<PatientFormData>) {
     },
   });
 
+  // Creates a new session on the backend. If silent=true, doesn't show the greeting in chat
+  // (used when the user picks from the poll, so we skip the generic greeting).
   const startSession = useCallback(async (silent = false) => {
     const result = await startSessionMutation();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -94,6 +103,8 @@ export function useAgent(setValue: UseFormSetValue<PatientFormData>) {
     return null;
   }, [startSessionMutation]);
 
+  // Sends the patient's message to the AI agent. Adds the user's message to the chat,
+  // waits for the AI's response, updates the conversation phase, and applies any form field updates.
   const sendMessage = useCallback(
     async (text: string) => {
       const sid = sessionIdRef.current || sessionId;
@@ -129,6 +140,7 @@ export function useAgent(setValue: UseFormSetValue<PatientFormData>) {
     [sessionId, isProcessing, sendMessageMutation, setValue]
   );
 
+  // Sends a manual field edit to the backend (when the patient types directly into a form field)
   const updateField = useCallback(
     async (field: string, value: string) => {
       if (!sessionId) return;

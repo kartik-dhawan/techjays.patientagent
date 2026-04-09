@@ -1,32 +1,14 @@
 "use client";
 
-import { useCallback } from "react";
-import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { patientFormSchema, defaultValues, PatientFormData } from "@/lib/schema";
-import { useAgent } from "@/hooks/use-agent";
-import { useTTS } from "@/hooks/use-tts";
+import { usePatientFormLogic } from "@/hooks/use-patient-form-logic";
 import { PatientForm } from "@/components/form/patient-form";
 import { ConversationBar } from "@/components/ui/conversation-bar";
 import { ConversationPanel } from "@/components/voice/conversation-panel";
 
+// The main page of the app — shows the patient form on the left and the chat on the right.
+// All logic lives in usePatientFormLogic; this component only handles layout.
 export default function Home() {
-  const { register, watch, setValue, getValues } = useForm<PatientFormData>({
-    resolver: yupResolver(patientFormSchema),
-    defaultValues,
-  });
-
-  const { sessionId, messages, isProcessing, phase, startSession, sendMessage, updateField } =
-    useAgent(setValue);
-
-  const { isSpeaking, speak, cancel: cancelSpeech } = useTTS();
-
-  // Quick reply from poll — starts session silently, sends the choice as first message
-  const handleQuickReply = useCallback(async (text: string) => {
-    await startSession(true); // silent — don't show backend greeting
-    const response = await sendMessage(text);
-    if (response) speak(response);
-  }, [startSession, sendMessage, speak]);
+  const { form, agent, tts, handleQuickReply } = usePatientFormLogic();
 
   return (
     <div className="flex flex-col h-screen bg-black">
@@ -41,11 +23,11 @@ export default function Home() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {sessionId ? (
+          {agent.sessionId ? (
             <>
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-xs text-white/70">
-                Live &middot; {sessionId}
+                Live &middot; {agent.sessionId}
               </span>
             </>
           ) : (
@@ -59,9 +41,15 @@ export default function Home() {
 
       {/* Main block — centered with x > y margin */}
       <div className="flex-1 overflow-hidden mx-10 mb-6 flex gap-6">
-        {/* Left: Form — no border, just a container */}
+        {/* Left: Form — pure UI, all logic is in the hook */}
         <div className="w-[45%] overflow-y-auto">
-          <PatientForm register={register} watch={watch} getValues={getValues} phase={phase} onFieldEdit={updateField} />
+          <PatientForm
+            register={form.register}
+            watch={form.watch}
+            getValues={form.getValues}
+            phase={agent.phase}
+            onFieldEdit={agent.updateField}
+          />
         </div>
 
         {/* Right: Chatbox — bordered */}
@@ -70,25 +58,29 @@ export default function Home() {
           <div className="px-5 py-3 shrink-0 border-b border-white/10 flex items-center justify-between">
             <span className="text-xs font-semibold text-white">Conversation</span>
             <span className="text-[10px] text-white/50 uppercase tracking-wider">
-              {phase !== "greeting" ? phase.replace(/_/g, " ") : ""}
+              {agent.phase !== "greeting" ? agent.phase.replace(/_/g, " ") : ""}
             </span>
           </div>
 
           {/* Chat messages */}
           <div className="flex-1 overflow-hidden">
-            <ConversationPanel messages={messages} isProcessing={isProcessing} onQuickReply={handleQuickReply} />
+            <ConversationPanel
+              messages={agent.messages}
+              isProcessing={agent.isProcessing}
+              onQuickReply={handleQuickReply}
+            />
           </div>
 
           {/* Voice bar */}
           <div className="border-t border-white/10">
             <ConversationBar
-              sessionId={sessionId}
-              isProcessing={isProcessing}
-              onStartSession={startSession}
-              onSendText={sendMessage}
-              onSpeakResponse={speak}
-              onCancelSpeech={cancelSpeech}
-              isSpeaking={isSpeaking}
+              sessionId={agent.sessionId}
+              isProcessing={agent.isProcessing}
+              onStartSession={agent.startSession}
+              onSendText={agent.sendMessage}
+              onSpeakResponse={tts.speak}
+              onCancelSpeech={tts.cancelSpeech}
+              isSpeaking={tts.isSpeaking}
             />
           </div>
         </div>

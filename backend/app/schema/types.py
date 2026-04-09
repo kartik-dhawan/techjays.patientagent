@@ -1,9 +1,13 @@
 import strawberry
 from typing import Optional
 
+# These are GraphQL type definitions — they tell the frontend what shape the data will be in.
+# Think of them as blueprints for the data that flows between backend and frontend.
+
 
 @strawberry.type
 class PatientFormType:
+    """The complete patient form as seen by GraphQL. Every field the registration form can hold."""
     first_name: str
     last_name: str
     date_of_birth: str
@@ -34,18 +38,22 @@ class PatientFormType:
 
 @strawberry.type
 class FormUpdateType:
+    """A single field change — e.g. field="first_name", value="John".
+    Sent to the frontend whenever the AI extracts info from the conversation."""
     field: str
     value: str
 
 
 @strawberry.type
 class SessionResponse:
+    """What the frontend gets back when a new session starts — a unique ID and a welcome message."""
     session_id: str
     message: str
 
 
 @strawberry.type
 class AgentResponse:
+    """What the frontend gets back after sending a message — the AI's reply, any form updates, and the current phase."""
     message: str
     updates: list[FormUpdateType]
     phase: str
@@ -53,5 +61,6 @@ class AgentResponse:
 
 @strawberry.type
 class ConversationMessageType:
+    """A single chat message with who said it (role) and what they said (content)."""
     role: str
     content: str

@@ -1,5 +1,7 @@
 import * as yup from "yup";
 
+// Validation schema for the patient form — defines all fields, their types, and default values.
+// This ensures the form data is always in the right shape on the frontend.
 export const patientFormSchema = yup.object({
   // Personal
   first_name: yup.string().default(""),
@@ -40,6 +42,8 @@ export const patientFormSchema = yup.object({
   proxy_phone: yup.string().default(""),
 });
 
+// TypeScript type generated from the schema — gives us type safety for all form fields
 export type PatientFormData = yup.InferType<typeof patientFormSchema>;
 
+// Default values for the form (all empty) — used when initializing the form
 export const defaultValues: PatientFormData = patientFormSchema.getDefault();

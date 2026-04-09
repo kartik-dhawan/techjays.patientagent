@@ -23,6 +23,7 @@ const POLL_LABELS: Record<string, string> = {
   "I am filling this out on behalf of someone else, a dependent": "Someone else",
 };
 
+// Shows three bouncing dots to indicate the AI is thinking/typing a response
 function TypingIndicator() {
   return (
     <div className="flex justify-start">
@@ -35,6 +36,9 @@ function TypingIndicator() {
   );
 }
 
+// The chat panel that shows all messages. Displays a welcome message, a poll to choose
+// "Myself" or "Someone else", and then the back-and-forth conversation between user and AI.
+// Auto-scrolls to the bottom whenever new messages arrive.
 export function ConversationPanel({ messages, isProcessing, onQuickReply }: ConversationPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [pollChoice, setPollChoice] = useState<string | null>(null);
@@ -59,6 +63,7 @@ export function ConversationPanel({ messages, isProcessing, onQuickReply }: Conv
     }
   }, [pollLoading, messages.length]);
 
+  // When the user clicks one of the poll buttons, start a session and send their choice
   const handlePollClick = (choice: string) => {
     setPollChoice(choice);
     setPollLoading(true);
